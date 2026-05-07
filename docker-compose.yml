@@ -23,6 +23,7 @@ services:
       - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
       - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
       - SERVER_COUNTRIES=${SERVER_COUNTRIES}
+      - FREE_ONLY=on # Apply for free-version of the VPNs
     volumes:
       - ${CONFIG_DIR}/gluetun:/gluetun
     networks:
