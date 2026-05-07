@@ -5,8 +5,41 @@ Six-service self-hosted media stack: Jellyfin, Sonarr, Radarr, Prowlarr, qBittor
 ## Prerequisites
 
 - [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/) installed and running
-- A VPN subscription with WireGuard support (Mullvad, ProtonVPN, NordVPN, Windscribe, etc.)
-- WireGuard credentials from your VPN provider's dashboard
+- A VPN subscription (see VPN Configuration below for supported providers)
+
+## VPN Configuration
+
+Gluetun supports most major VPN providers. Set the relevant variables in `.env` — leave the other provider's credentials blank.
+
+### WireGuard (ProtonVPN, Mullvad, Windscribe, etc.)
+
+Generate a WireGuard config from your provider's dashboard (usually under "Downloads" or "Manual config"):
+
+```bash
+VPN_SERVICE_PROVIDER=protonvpn   # or mullvad, windscribe, etc.
+VPN_TYPE=wireguard
+WIREGUARD_PRIVATE_KEY=           # from the [Interface] PrivateKey line
+WIREGUARD_ADDRESSES=             # from the [Interface] Address line (e.g. 10.2.0.2/32)
+SERVER_COUNTRIES=United States   # optional — leave blank for provider default
+```
+
+If using a **free-tier account** (ProtonVPN Free, etc.), `FREE_ONLY=on` is pre-set in `docker-compose.yml` so Gluetun only selects free servers.
+
+### OpenVPN (NordVPN)
+
+NordVPN uses OpenVPN. Use **service credentials** — not your NordVPN account email/password. Find them at `nordvpn.com → Account → NordVPN service credentials`:
+
+```bash
+VPN_SERVICE_PROVIDER=nordvpn
+VPN_TYPE=openvpn
+OPENVPN_USER=                    # NordVPN service username (not your email)
+OPENVPN_PASSWORD=                # NordVPN service password
+SERVER_COUNTRIES=United States   # optional
+```
+
+Remove or comment out `FREE_ONLY=on` from `docker-compose.yml` if using NordVPN (paid, no free tier).
+
+---
 
 ## First-Time Setup
 
