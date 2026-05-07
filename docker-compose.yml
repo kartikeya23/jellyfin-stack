@@ -1,0 +1,126 @@
+networks:
+  jellyfin-net:
+    driver: bridge
+
+services:
+
+  # ── VPN gateway ────────────────────────────────────────────────────────────
+  # All qBittorrent traffic routes through this container.
+  # Port 8080 is declared here (not on qbittorrent) because qbittorrent
+  # shares this container's network namespace.
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - 8080:8080
+    environment:
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
+      - VPN_TYPE=${VPN_TYPE}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_COUNTRIES=${SERVER_COUNTRIES}
+    volumes:
+      - ${CONFIG_DIR}/gluetun:/gluetun
+    networks:
+      - jellyfin-net
+    restart: unless-stopped
+
+  # ── Torrent client (runs inside Gluetun's network namespace) ───────────────
+  # network_mode: service:gluetun means this container has NO independent
+  # network — all traffic goes through Gluetun. Kill-switch is enforced.
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    network_mode: service:gluetun
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - WEBUI_PORT=8080
+    volumes:
+      - ${CONFIG_DIR}/qbittorrent:/config
+      - ${DOWNLOADS_DIR}:/downloads
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Indexer aggregator ─────────────────────────────────────────────────────
+  # Manages torrent indexers and pushes them to Sonarr + Radarr automatically.
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_DIR}/prowlarr:/config
+    ports:
+      - 9696:9696
+    networks:
+      - jellyfin-net
+    restart: unless-stopped
+
+  # ── TV automation ──────────────────────────────────────────────────────────
+  # Mounted to both DOWNLOADS_DIR and MEDIA_DIR to enable hardlinks —
+  # completed downloads are moved to the library with no disk duplication.
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_DIR}/sonarr:/config
+      - ${MEDIA_DIR}:/media
+      - ${DOWNLOADS_DIR}:/downloads
+    ports:
+      - 8989:8989
+    networks:
+      - jellyfin-net
+    restart: unless-stopped
+
+  # ── Movie automation ───────────────────────────────────────────────────────
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_DIR}/radarr:/config
+      - ${MEDIA_DIR}:/media
+      - ${DOWNLOADS_DIR}:/downloads
+    ports:
+      - 7878:7878
+    networks:
+      - jellyfin-net
+    restart: unless-stopped
+
+  # ── Media server ───────────────────────────────────────────────────────────
+  # Hardware transcoding (VideoToolbox) is enabled post-launch in the UI:
+  # Dashboard → Playback → Transcoding → VideoToolbox.
+  # No device passthrough needed — Docker Desktop exposes VideoToolbox
+  # automatically on all macOS hardware (Intel + Apple Silicon).
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_DIR}/jellyfin:/config
+      - ${MEDIA_DIR}:/media
+    ports:
+      - 8096:8096
+    networks:
+      - jellyfin-net
+    restart: unless-stopped
