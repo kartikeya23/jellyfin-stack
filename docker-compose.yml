@@ -25,7 +25,8 @@ services:
       - OPENVPN_USER=${OPENVPN_USER}
       - OPENVPN_PASSWORD=${OPENVPN_PASSWORD}
       - SERVER_COUNTRIES=${SERVER_COUNTRIES}
-      - FREE_ONLY=on # Apply for free-version of the VPNs
+      - FREE_ONLY=${FREE_ONLY:-off}
+      - SERVER_GROUPS=${SERVER_GROUPS:-standard}
     volumes:
       - ${CONFIG_DIR}/gluetun:/gluetun
     networks:
