@@ -159,16 +159,10 @@ docker inspect gluetun --format '{{.State.Health.Status}}'
 
 ## Troubleshooting
 
-**qBittorrent won't start:** Gluetun must be healthy first. Check VPN credentials in `.env` and run `docker compose logs gluetun`.
-
-**Gluetun healthcheck fails with i/o timeout (free VPN account):** Gluetun may be selecting paid servers that reject your credentials. `FREE_ONLY=on` is pre-configured in `docker-compose.yml` for this — if you removed it, add it back under Gluetun's `environment`.
-
-**Permission errors on config/media dirs:** Verify `PUID`/`PGID` in `.env` match your macOS user. Run `id -u` and `id -g` to confirm.
-
-**Sonarr/Radarr can't connect to qBittorrent:** Use host `gluetun` (not `localhost` or `qbittorrent`) — qBittorrent's port is exposed via the Gluetun container.
-
-**Prowlarr can't reach Sonarr/Radarr:** Use container names as hostnames (`http://sonarr:8989`, `http://radarr:7878`) — these resolve on the `jellyfin-net` Docker bridge.
-
-**Prowlarr indexer SSL/connection error:** Your ISP is blocking that indexer's domain — not a config issue. Try a different indexer. Prowlarr has explicit DNS (`1.1.1.1`, `8.8.8.8`) pre-configured to avoid Docker's internal DNS failures.
-
-**Jellyfin "invalid media path" error:** The subdirectories must exist on your Mac before Jellyfin can add them. Run `mkdir -p $MEDIA_DIR/movies $MEDIA_DIR/tv` (substituting your actual `MEDIA_DIR` path), then retry.
+See [**docs/troubleshooting.md**](troubleshooting.md) for comprehensive troubleshooting of all services, including:
+- qBittorrent downloads stalling or not starting
+- Gluetun VPN connection issues
+- Prowlarr indexer SSL errors
+- Sonarr/Radarr configuration problems
+- Jellyfin media path errors
+- General Docker issues
